@@ -1,42 +1,28 @@
-# SteamPilot MCP v0.4
+# SteamPilot MCP v0.5
 
-[简体中文](../README.md) · English · [Download v0.4.0](https://github.com/200410080379/steampilot-mcp/releases/tag/v0.4.0)
+[简体中文](../README.md) · English · [Download v0.5.0](https://github.com/200410080379/steampilot-mcp/releases/tag/v0.5.0)
 
 SteamPilot helps an AI assistant inspect a game project, prepare Steam store copy and check what will go into a build. Your MCP client starts **one stdio server per game directory**. The assistant uses your client’s model. SteamPilot needs no separate model key, desktop window or local web server.
 
-The v0.4 package installs one command, `steampilot-mcp`. It runs over stdio without a GUI or browser extension.
+The v0.5 package installs one command, `steampilot-mcp`. It runs over stdio without a GUI or browser extension.
 
 ## Try the offline demo
 
-Use Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/). The examples use a local checkout or wheel. First-time dependency installation may need a network connection. The [Sky Parcel demo](../examples/demo/steam-pilot.json) requires no Steam account.
-
-Clone the project or download the [source archive](https://github.com/200410080379/steampilot-mcp/releases/download/v0.4.0/SteamPilot-0.4.0-source.zip).
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, register the packaged [Sky Parcel](../examples/demo/README.md) sample with Codex from any directory. The initial download requires network access. The sample itself is local and needs no game project or Steam login.
 
 ~~~sh
-git clone https://github.com/200410080379/steampilot-mcp.git
-cd steampilot-mcp
+codex mcp add steampilot-demo -- uvx --from https://github.com/200410080379/steampilot-mcp/releases/download/v0.5.0/steampilot_mcp-0.5.0-py3-none-any.whl steampilot-mcp --demo
 ~~~
 
-If your MCP client starts commands in the repository root, add this entry to its stdio server configuration. Clients differ in how they name or store this setting.
+Once the client has loaded the server, select the `demo_walkthrough` prompt or ask the assistant to try this task.
 
-```json
-{
-  "mcpServers": {
-    "steampilot-demo": {
-      "command": "uvx",
-      "args": ["--from", ".", "steampilot-mcp", "--project", "examples/demo", "--readonly"]
-    }
-  }
-}
-```
+> Find the file that could leak full-game content into the demo and the missing English achievement translation. Show the packaging fix, discard the preview and check the fictional qa branch against build 1001. Do not save anything.
 
-If your client starts elsewhere, replace `.` with the path to the checkout and `examples/demo` with the path to the demo inside it. Use a trusted checkout. Let the client manage the process and its standard input and output. A server started manually will wait for MCP messages.
+Expect `payload/windows/Full/storm.txt`, the English description of `FIRST_STAMP` and a simulated branch match. The launch file is only a text fixture. The incomplete sample should remain blocked for release. Many tool descriptions and diagnostics are in Simplified Chinese.
 
-Try this request in the connected client.
+For other clients, copy the [demo stdio configuration](mcp.demo.json). If you already installed the wheel, set `command` to `steampilot-mcp` and `args` to `["--demo"]`. Let the MCP host manage standard input and output. Running a server manually waits for protocol messages.
 
-> Run `pilot_begin` and `pilot_release_brief`. Explain the top blockers in English. Show which file could ship full-game content in the demo and which achievement needs translation. Preview a fix and stop before saving.
-
-Look for `payload/windows/Full/storm.txt` and the English description of `FIRST_STAMP`. The demo deliberately contains mistakes. The launch file is a text fixture. Most tool descriptions and diagnostics are in Simplified Chinese.
+Each demo starts in its own temporary directory and removes its copy on normal exit. It ignores `STEAMPILOT_PROJECT` and rejects `--project`, online modes, builder access and store or publisher permissions. To remove the Codex demo registration, run `codex mcp remove steampilot-demo`.
 
 ## Check just the exported build
 
@@ -51,7 +37,7 @@ The [build preflight guide](build-preflight.md) covers the MCP arguments and an 
 Choose one method. Use the versioned GitHub release for a pinned install, or install from a trusted checkout.
 
 ```sh
-uv tool install https://github.com/200410080379/steampilot-mcp/releases/download/v0.4.0/steampilot_mcp-0.4.0-py3-none-any.whl
+uv tool install https://github.com/200410080379/steampilot-mcp/releases/download/v0.5.0/steampilot_mcp-0.5.0-py3-none-any.whl
 steampilot-mcp --version
 ```
 
@@ -65,10 +51,10 @@ steampilot-mcp --version
 You can also run from a wheel without installing a persistent command.
 
 ```sh
-uvx --from https://github.com/200410080379/steampilot-mcp/releases/download/v0.4.0/steampilot_mcp-0.4.0-py3-none-any.whl steampilot-mcp --version
+uvx --from https://github.com/200410080379/steampilot-mcp/releases/download/v0.5.0/steampilot_mcp-0.5.0-py3-none-any.whl steampilot-mcp --version
 ```
 
-After installation, set the MCP command to `steampilot-mcp` and the arguments to `["--project", "GAME_DIR", "--readonly"]`. Replace `GAME_DIR` with the existing game folder. The executable must be visible on the client's PATH. If you omit `--project`, SteamPilot uses `STEAMPILOT_PROJECT` or the current directory. Bind a specific game folder to avoid exposing unrelated files. The demo lives in the checkout, so a wheel alone does not supply that project directory.
+After installation, set the MCP command to `steampilot-mcp` and the arguments to `["--project", "GAME_DIR", "--readonly"]`. Replace `GAME_DIR` with the existing game folder. The executable must be visible on the client's PATH. If you omit `--project`, SteamPilot uses `STEAMPILOT_PROJECT` or the current directory. Bind a specific game folder to avoid exposing unrelated files. The packaged demo is independent of the selected game folder.
 
 ## Start with your own game
 
@@ -110,7 +96,7 @@ Enable only what a particular process needs. Read access can expose private copy
 
 For publisher access, set `STEAMPILOT_SERVER=1` and bind `STEAMPILOT_APP_ID` to one application. Inject `STEAM_PUBLISHER_KEY` through a server-side secret manager. Follow [Valve’s publisher key guidance](https://partner.steamgames.com/doc/webapi_overview/auth). For the builder, use `STEAMPILOT_APP_ID`, `STEAMPILOT_STEAMCMD` and `STEAMPILOT_ACCOUNT` with an existing login. Keep the build host separate from publisher access. Neither `--builder` nor `--control` can run with `--readonly`.
 
-To rehearse a branch change in a writable demo session, ask for `pilot_branches_status`, then `pilot_branches_plan` for an existing test branch and an available target build. Review the plan before requesting `pilot_execute_branch`. A rollback needs a new plan and approval.
+The bundled `--demo` cannot write. For a writable rehearsal, copy only the fictional `examples/demo` folder from a source checkout and bind the copy with `--project`. Then ask for `pilot_branches_status`, then `pilot_branches_plan` for an existing test branch and an available target build. Review the plan before requesting `pilot_execute_branch`. A rollback needs a new plan and approval.
 
 **Real remote changes require a trusted client supporting MCP form elicitation.** Inspect the target and effect, then enter the confirmation yourself. The assistant must never supply it for you. Decline unexpected requests. If a result is uncertain, check Steamworks before trying again.
 

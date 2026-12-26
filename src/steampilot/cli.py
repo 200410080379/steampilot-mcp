@@ -143,17 +143,35 @@ def server_main():
     args = sys.argv[1:]
     # This command has no dispatch path to CLI-only Steam writes.
     p = argparse.ArgumentParser(prog="steampilot-mcp")
-    p.add_argument(
+    target = p.add_mutually_exclusive_group()
+    target.add_argument(
         "--project",
         type=Path,
-        default=Path(os.getenv("STEAMPILOT_PROJECT", ".")),
         help="仅绑定此项目目录，默认为 STEAMPILOT_PROJECT 或当前目录",
+    )
+    target.add_argument(
+        "--demo",
+        action="store_true",
+        help="Start the bundled read-only Sky Parcel sample. 内置离线演示，不读取你的项目。",
     )
     p.add_argument("--version", action="version", version=__version__)
     _options(p)
     ns = p.parse_args(args)
     ns.command = "serve"
+    demo = vars(ns).pop("demo")
+    if demo and any((ns.online, ns.builder, ns.control, ns.partner_read, ns.store_backend)):
+        p.error("--demo is local and read-only. Remove online, store and Steam account options.")
     try:
-        execute(ns)
+        if demo:
+            from .demo import sample_project
+
+            with sample_project() as root:
+                ns.project = root
+                ns.readonly = True
+                execute(ns)
+        else:
+            if ns.project is None:
+                ns.project = Path(os.getenv("STEAMPILOT_PROJECT", "."))
+            execute(ns)
     except (OSError, TypeError, ValueError, RuntimeError) as exc:
         p.error(str(exc))

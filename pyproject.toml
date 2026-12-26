@@ -1,6 +1,6 @@
 [project]
 name = "steampilot-mcp"
-version = "0.4.0"
+version = "0.5.0"
 description = "A project-scoped stdio MCP server for AI-assisted Steamworks releases."
 readme = "README.md"
 license = "MIT"
@@ -32,6 +32,16 @@ include = ["/src", "/tests", "/scripts", "/docs", "/examples", "WORK_LOG.md", "u
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/steampilot"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"examples/demo/steam-pilot.json" = "steampilot/_demo/steam-pilot.json"
+"examples/demo/localization/steam.json" = "steampilot/_demo/localization/steam.json"
+"examples/demo/payload/windows/Full/storm.txt" = "steampilot/_demo/payload/windows/Full/storm.txt"
+"examples/demo/payload/windows/Routes/harbor.txt" = "steampilot/_demo/payload/windows/Routes/harbor.txt"
+"examples/demo/payload/windows/SkyParcel.bin" = "steampilot/_demo/payload/windows/SkyParcel.bin"
+"examples/demo/reports/sales.csv" = "steampilot/_demo/reports/sales.csv"
+"examples/demo/reports/wishlists.csv" = "steampilot/_demo/reports/wishlists.csv"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 [tool.ruff]

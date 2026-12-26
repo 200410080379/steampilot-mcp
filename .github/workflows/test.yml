@@ -35,6 +35,11 @@ jobs:
         run: uv run --frozen python scripts/verify_agent.py
       - name: Build source distribution and wheel
         run: uv build --no-sources
+      - name: Verify demo using the installed wheel and locked dependencies
+        shell: bash
+        run: |
+          uv pip install --no-deps --reinstall-package steampilot-mcp dist/*.whl
+          uv run --no-sync python -I scripts/verify_demo.py --require-wheel
 
   preflight:
     name: Build preflight · no Steam account

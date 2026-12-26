@@ -1,5 +1,12 @@
 # SteamPilot MCP · 版本记录和验证范围
 
+## 2026-12-27 · v0.5.0
+
+- 直接用 `steampilot-mcp --demo` 启动云海邮局，无需克隆仓库、绑定游戏目录或接入 Steam。安装包只带明确列出的七个样本文件。[配置示例](docs/mcp.demo.json)与 [Codex 命令](README.md)使用同一个版本。
+- [demo.py](src/steampilot/demo.py) 逐项校验内置内容，兼容 uv 的硬链接安装，创建独立的短期只读副本。项目目录仍拒绝打包硬链接。演示模式拒绝与联网、真实项目及私有权限组合。只读资源和提示词不再指导助手调用不可用的保存工具。
+- 本地 Python 3.11 和 3.13 各通过 616 项测试。通过 [verify_demo.py](scripts/verify_demo.py) 走真实 stdio，确认禁带文件、英文成就漏译、预览放弃、模拟 qa 分支和退出清理。原 [24 次调用验收](scripts/verify_agent.py) 也通过。未登录、写入或发布任何真实 Steam 内容。
+- 更新样本时同步核对 wheel 中的清单、内容校验值与上述验证脚本。测试自定义游戏仍使用 `--project`，勿直接修改已安装样本。
+
 ## 2026-12-27 · v0.4.0
 
 - `pilot_check_build` 和 [GitHub Action](docs/build-preflight.md) 共用 [交付目录检查](src/steampilot/preflight.py)。支持不建档、不接入 Steam 的成品目录检查，按需生成和复核交付摘要。MCP 返回分页的相对路径，Action 输出固定代码和汇总。

@@ -1,32 +1,32 @@
 # SteamPilot MCP
 
-[English](docs/agent.en.md) · [下载 v0.4.0](https://github.com/200410080379/steampilot-mcp/releases/tag/v0.4.0) · [构建检查与 GitHub Actions](docs/build-preflight.md) · [工程识别](docs/intake.md) · [文案与翻译](docs/agent-copy.md) · [后台草稿](docs/storelink.md) · [发版核对](docs/brief.md)
+[English](docs/agent.en.md) · [下载 v0.5.0](https://github.com/200410080379/steampilot-mcp/releases/tag/v0.5.0) · [构建检查与 GitHub Actions](docs/build-preflight.md) · [工程识别](docs/intake.md) · [文案与翻译](docs/agent-copy.md) · [后台草稿](docs/storelink.md) · [发版核对](docs/brief.md)
 
 An MCP server for checking Steam releases with your AI assistant. Try the [offline demo](docs/agent.en.md#try-the-offline-demo) or [check a build in GitHub Actions](docs/build-preflight.md) without a Steam account.
 
 **让 AI 助手从游戏工程开始准备 Steam 发行。** SteamPilot 是一个按项目隔离的 stdio MCP 服务。宿主启动服务后，助手可以识别工程、提议设置、撰写多语言商店介绍、查找试玩版误带的正式版内容，并核对发版证据。每次修改只需传入变更字段，助手用计划编号保存。
 
-v0.4 只安装一个入口 steampilot-mcp。没有桌面应用、网页服务、浏览器扩展或独立聊天接口。本地流程不要求用户编写 JSON、维护 CSV 或另配模型密钥。登录、平台授权和高影响操作仍由有权限的人决定。
+v0.5 只安装一个入口 steampilot-mcp。没有桌面应用、网页服务、浏览器扩展或独立聊天接口。本地流程不要求用户编写 JSON、维护 CSV 或另配模型密钥。登录、平台授权和高影响操作仍由有权限的人决定。
 
 ## 先让助手试一次
 
-安装 [uv](https://docs.astral.sh/uv/) 后，克隆仓库并在仓库根目录注册示例。示例使用 Codex 的本地 stdio 配置。使用其他 MCP 客户端时，把同一启动命令和参数交给客户端即可。首次获取依赖可能需要联网。
+安装 [uv](https://docs.astral.sh/uv/) 后，可以在任意目录用下面一条命令给 Codex 注册示例。首次下载可能需要联网。安装包内含虚构项目[云海邮局](examples/demo/README.md)，无需克隆仓库、提供自己的工程或登录 Steam。
 
 ~~~sh
-git clone https://github.com/200410080379/steampilot-mcp.git
-cd steampilot-mcp
-codex mcp add steampilot-demo -- uvx --from "$PWD" steampilot-mcp --project "$PWD/examples/demo" --readonly
+codex mcp add steampilot-demo -- uvx --from https://github.com/200410080379/steampilot-mcp/releases/download/v0.5.0/steampilot_mcp-0.5.0-py3-none-any.whl steampilot-mcp --demo
 ~~~
 
-在加载该 MCP 的对话中说：
+在加载该 MCP 的对话里试试这句话，支持 MCP 提示词的客户端也可以直接选择 `demo_walkthrough`。
 
-> 检查这个 Steam 试玩版。找出哪些文件不该交付、哪个成就漏译，预览最小修复，并核对 qa 分支是不是构建 1001。不要保存或上传。
+> 检查这个 Steam 试玩版。找出哪些文件不该交付、哪个成就漏译，预览最小修复再放弃，并核对沙盒 qa 分支是不是构建 1001。不要保存或上传。
 
-[云海邮局](examples/demo/README.md) 是虚构资料。应识别 Full/storm.txt、FIRST_STAMP 的英文说明和缺失的素材。qa=1001 是初始沙盒状态，不是 Valve 的真实后台。只读模式仍可在内存中预览修改。
+预期能看到 `Full/storm.txt`、`FIRST_STAMP` 缺失的英文说明和缺少的商店素材。`qa=1001` 只来自模拟数据。`--demo` 使用独立临时目录，忽略 `STEAMPILOT_PROJECT`，强制只读，不能与真实项目或任何联网权限一起使用。正常退出会清理临时副本。
+
+其他客户端可使用[演示用 stdio 配置](docs/mcp.demo.json)。已安装 wheel 时，直接让客户端以 `steampilot-mcp --demo` 启动。要移除上面的 Codex 示例配置，可运行 `codex mcp remove steampilot-demo`。
 
 ## 只检查打好的游戏包
 
-v0.4 新增只读工具 `pilot_check_build`。在已有导出目录时，AI 可以直接检查启动文件、必须交付的文件、禁带内容、未取回的 Git LFS 资源和可能误带的私密文件。无需 AppID、Steam 登录或预先建档。
+使用只读工具 `pilot_check_build`。在已有导出目录时，AI 可以直接检查启动文件、必须交付的文件、禁带内容、未取回的 Git LFS 资源和可能误带的私密文件。无需 AppID、Steam 登录或预先建档。
 
 > 检查项目下的 out/windows 试玩包。启动文件是 SkyParcel.exe，必须有 SkyParcel.pck，外部目录和 Godot 资源包内都不能出现 Full/*。只列问题和复查方法，不要运行或上传。
 
@@ -37,7 +37,7 @@ v0.4 新增只读工具 `pilot_check_build`。在已有导出目录时，AI 可�
 使用 Python 3.11 或更新版本。下面的命令从 GitHub Release 安装，先以只读方式绑定你的游戏目录。将示例路径替换为实际位置，需要保存本地计划时再移除 --readonly。
 
 ~~~sh
-uv tool install https://github.com/200410080379/steampilot-mcp/releases/download/v0.4.0/steampilot_mcp-0.4.0-py3-none-any.whl
+uv tool install https://github.com/200410080379/steampilot-mcp/releases/download/v0.5.0/steampilot_mcp-0.5.0-py3-none-any.whl
 codex mcp add steampilot -- steampilot-mcp --project "/absolute/path/to/game" --readonly
 ~~~
 
@@ -95,6 +95,7 @@ codex mcp add steampilot -- steampilot-mcp --project "/absolute/path/to/game" --
 uv sync --frozen
 uv run --frozen pytest -q
 uv run --frozen python scripts/verify_agent.py
+uv run --frozen python scripts/verify_demo.py
 uv run --frozen ruff check src tests scripts
 uv build --no-sources
 ~~~

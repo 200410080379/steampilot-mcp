@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "steampilot-demo": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "https://github.com/200410080379/steampilot-mcp/releases/download/v0.5.0/steampilot_mcp-0.5.0-py3-none-any.whl",
+        "steampilot-mcp",
+        "--demo"
+      ]
+    }
+  }
+}
