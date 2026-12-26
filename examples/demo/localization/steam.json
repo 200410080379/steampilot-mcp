@@ -1,0 +1,14 @@
+{
+  "itemid": "888001",
+  "appid": "999901",
+  "languages": {
+    "schinese": {
+      "app[content][short_description]": "在云层间投递邮件，和邮局的老朋友挥手告别。",
+      "app[content][about]": "本周开放灯塔港，试玩版包含三封信的航线。"
+    },
+    "english": {
+      "app[content][short_description]": "Deliver letters to three islands in the clouds.",
+      "app[content][about]": "The demo includes the Lighthouse Harbor route."
+    }
+  }
+}

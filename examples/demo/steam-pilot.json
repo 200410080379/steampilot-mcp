@@ -1,0 +1,57 @@
+{
+  "sample": true,
+  "title": "云海邮局 / Sky Parcel",
+  "kind": "demo",
+  "app_id": 999901,
+  "base_app_id": 999900,
+  "platforms": ["windows"],
+  "game_languages": ["schinese", "english"],
+  "release_date": "2027-03-18",
+  "build": {
+    "branch": "qa",
+    "depots": [
+      {
+        "id": 999902,
+        "platform": "windows",
+        "root": "payload/windows",
+        "launch": "SkyParcel.bin",
+        "exclude": []
+      }
+    ],
+    "demo_forbidden": ["Full/*"],
+    "store_depots": [999902],
+    "dev_depots": [999902]
+  },
+  "store": {
+    "primary": "schinese",
+    "languages": ["schinese", "english"],
+    "separate_demo_page": true,
+    "pitch": "把三封信送往云海深处，用最后一阵顺风赶回邮局。",
+    "features": ["按地址分拣信件", "沿风向规划航线", "收集灯塔邮戳"],
+    "full_only": ["暴风群岛", "Storm Archipelago"],
+    "tags": ["Relaxing", "Puzzle", "Exploration"],
+    "texts": {
+      "schinese": {
+        "short": "驾驶一艘小邮艇，在浮岛间分拣和投递信件。记住风向，在日落前带着灯塔邮戳返回云海邮局。",
+        "long": "三个地址，三封信，一艘只能顺风飞行的邮艇。观察岛上的风向袋，在云层间找出一条能把信全部送达的航线。\n\n试玩版开放灯塔港航线。你可以随时重走这条航线，试着用更少的停靠次数带回第一枚邮戳。"
+      },
+      "english": {
+        "short": "Sort letters and pilot a tiny mail boat between floating islands. Read the wind and bring a lighthouse postmark back to the post office before sunset.",
+        "long": "Three addresses, three letters and a boat that can only fly downwind. Watch each island’s windsock and chart a route through the clouds to deliver every letter.\n\nThe demo includes the Lighthouse Harbor route. Replay it to earn your first postmark with fewer stops."
+      }
+    },
+    "achievements": [
+      {
+        "id": "FIRST_STAMP",
+        "texts": {
+          "schinese": {"name": "来自灯塔的问候", "description": "投递三封信，带着灯塔邮戳返回邮局。"},
+          "english": {"name": "Greetings from the Lighthouse", "description": ""}
+        }
+      }
+    ],
+    "assets": {},
+    "screenshots": [],
+    "trailers": []
+  },
+  "notes": "仅供离线演练。编号为示例，启动项是纯文本。检查 Full/ 目录与成就的英文描述。报表为本体的虚构历史样本。"
+}

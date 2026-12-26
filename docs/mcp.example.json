@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "steampilot": {
+      "command": "steampilot-mcp",
+      "args": ["--project", "/absolute/path/to/game", "--readonly"]
+    }
+  }
+}
