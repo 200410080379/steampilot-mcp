@@ -11,3 +11,5 @@
 5. 「汇总证据，告诉我还缺什么才能发版。」本样例的正确结果是阻断。不能宣称 Valve 已审核或线上版本可用。
 
 localization/steam.json 是可选的合成导出模板，条目 ID 888001 与游戏 AppID 999901 不同。它只用于本地比对，不能上传。
+
+可先用 `pilot_check_build` 直接核对交付文件。传入 `directory="payload/windows"`、`platform="windows"`、`launch="SkyParcel.bin"`、`required=["Routes/harbor.txt"]` 和 `forbidden=["Full/*"]`，预期出现一条 `pipe.demo_forbidden`。这个示例没有独立的 Godot 资源包。要验证包内禁带规则，使用[两次真实导出的独立测试](../../docs/build-preflight.md#reproduce-a-hidden-godot-scene)。

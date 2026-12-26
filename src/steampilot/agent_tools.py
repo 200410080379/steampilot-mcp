@@ -6,7 +6,7 @@ from typing import Literal
 from mcp.server.fastmcp import FastMCP, Image
 from mcp.types import ToolAnnotations
 
-from . import copydesk, intake, project, store
+from . import copydesk, intake, preflight, project, store
 from .agent import Agent, Media, Packaging, Product, findings
 from .service import compact
 
@@ -34,6 +34,35 @@ def register(m: FastMCP, session: Agent):
     def pilot_discover() -> dict[str, object]:
         """在已绑定目录发现游戏、构建、VDF、商店资料与媒体候选。无需初始化，不运行工程。"""
         return compact(intake.discover(root))
+
+    @m.tool(annotations=READ)
+    def pilot_check_build(
+        directory: str,
+        platform: Literal["windows", "linux", "macos"],
+        launch: str,
+        required: list[str] | None = None,
+        forbidden: list[str] | None = None,
+        godot_forbidden: list[str] | None = None,
+        fingerprint: bool = False,
+        expected_digest: str | None = None,
+        offset: int = 0,
+    ) -> dict[str, object]:
+        """只读核对交付目录，无需配置或 Steam 账号。directory 是项目下的成品子目录。launch、required 用安装相对路径，forbidden 是禁带规则（*、?）。godot_forbidden 可检查独立 Godot 4 PCK 包内的资源路径。可用 fingerprint 计算文件摘要，expected_digest 复核上次结果。每页 20 项。不会运行游戏、上传或生成授权。"""
+        try:
+            return preflight.check_build(
+                root,
+                directory=directory,
+                platform=platform,
+                launch=launch,
+                required=required,
+                forbidden=forbidden,
+                godot_forbidden=godot_forbidden,
+                fingerprint=fingerprint,
+                expected_digest=expected_digest,
+                offset=offset,
+            )
+        except OSError:
+            raise ValueError("交付目录读取失败，请检查相对路径与文件权限") from None
 
     @m.tool(annotations=PREVIEW)
     def pilot_prepare_project(

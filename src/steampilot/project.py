@@ -34,6 +34,7 @@ class Build(Section):
     branch: str = ""
     depots: list[Depot] = Field(default_factory=list)
     demo_forbidden: list[str] = Field(default_factory=list)
+    godot_forbidden: list[str] = Field(default_factory=list)
     store_depots: list[int] = Field(default_factory=list)
     dev_depots: list[int] = Field(default_factory=list)
     source_vdf: str = ""

@@ -68,6 +68,10 @@ class Packaging(Params):
     )
     branch: str | None = Field(None, description="空串表示只上传；不得指定默认分支")
     demo_forbidden: list[str] | None = None
+    godot_forbidden: list[str] | None = Field(
+        None,
+        description="独立 Godot 4 PCK 包内禁止交付的资源路径规则。非空时需要能核查的 .pck 文件",
+    )
     dev_depots: list[Id] | None = None
     store_depots: list[Id] | None = None
     source_vdf: str | None = None
@@ -111,6 +115,7 @@ def _patch(
                 pipe._relative(d["launch"])
             pipe._patterns(d["exclude"])
         pipe._patterns(build["demo_forbidden"])
+        pipe._godot_patterns(build["godot_forbidden"])
         if build["branch"].casefold() in ("public", "default"):
             raise ValueError("不可指定默认分支")
     if media:

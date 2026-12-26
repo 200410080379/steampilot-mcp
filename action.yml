@@ -1,0 +1,78 @@
+name: SteamPilot build preflight
+description: Check an exported game directory before deployment without running the game or contacting Steam
+author: SteamPilot contributors
+inputs:
+  directory:
+    description: Dedicated build directory relative to the checkout
+    required: true
+  platform:
+    description: "Target platform (windows, linux or macos)"
+    required: true
+  launch:
+    description: Exact launch file or macOS .app path relative to the build directory
+    required: true
+  required:
+    description: Required nonempty files relative to the build directory, one per line
+    default: ""
+  forbidden:
+    description: Forbidden file patterns relative to the build directory, one per line
+    default: ""
+  godot-forbidden:
+    description: Optional forbidden Godot resource paths inside standalone plain Godot 4 PCK files, one per line
+    default: ""
+  fail-on:
+    description: "error blocks errors, warning also blocks warnings, never reports findings only"
+    default: error
+  fingerprint:
+    description: Set to true to stream and hash the complete payload
+    default: "false"
+  expected-digest:
+    description: Compare with a previously checked SteamPilot payload SHA-256
+    default: ""
+outputs:
+  grade:
+    description: "blocked, needs_review, local_checks_clear or invalid"
+    value: ${{ steps.preflight.outputs.grade }}
+  errors:
+    description: Count of local blockers
+    value: ${{ steps.preflight.outputs.errors }}
+  warnings:
+    description: Count of warnings
+    value: ${{ steps.preflight.outputs.warnings }}
+  manual:
+    description: Count of manual checks
+    value: ${{ steps.preflight.outputs.manual }}
+  rules:
+    description: Comma-separated finding codes without filenames
+    value: ${{ steps.preflight.outputs.rules }}
+  godot-packs:
+    description: Number of standalone Godot packs checked
+    value: ${{ steps.preflight.outputs.godot_packs }}
+  godot-hits:
+    description: Number of matching entries in checked packs
+    value: ${{ steps.preflight.outputs.godot_hits }}
+  files:
+    description: Number of files accepted into the inventory
+    value: ${{ steps.preflight.outputs.files }}
+  bytes:
+    description: Total bytes of files accepted into the inventory
+    value: ${{ steps.preflight.outputs.bytes }}
+  digest:
+    description: Optional SHA-256 of the checked payload, empty on blockers
+    value: ${{ steps.preflight.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - id: preflight
+      shell: bash
+      env:
+        PILOT_DIR: ${{ inputs.directory }}
+        PILOT_OS: ${{ inputs.platform }}
+        PILOT_LAUNCH: ${{ inputs.launch }}
+        PILOT_REQUIRED: ${{ inputs.required }}
+        PILOT_FORBIDDEN: ${{ inputs.forbidden }}
+        PILOT_GODOT_FORBIDDEN: ${{ inputs.godot-forbidden }}
+        PILOT_GATE: ${{ inputs.fail-on }}
+        PILOT_FINGERPRINT: ${{ inputs.fingerprint }}
+        PILOT_EXPECTED: ${{ inputs.expected-digest }}
+      run: python -ISB "$GITHUB_ACTION_PATH/scripts/preflight_action.py"

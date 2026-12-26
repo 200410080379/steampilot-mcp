@@ -1,5 +1,13 @@
 # SteamPilot MCP · 版本记录和验证范围
 
+## 2026-12-27 · v0.4.0
+
+- `pilot_check_build` 和 [GitHub Action](docs/build-preflight.md) 共用 [交付目录检查](src/steampilot/preflight.py)。支持不建档、不接入 Steam 的成品目录检查，按需生成和复核交付摘要。MCP 返回分页的相对路径，Action 输出固定代码和汇总。
+- [SteamPipe](src/steampilot/pipe.py) 识别标准 Git LFS 指针，按已有的 Info.plist 核对 macOS 启动项。[Godot 包内检查](src/steampilot/godot_pack.py) 可选，支持普通独立 PCK 的目录格式 2、3 和 4。要求核对时，缺失或不可核对的包会阻断。正式项目配置和暂存复查共用相同规则。
+- macOS arm64，Python 3.11 与 3.13 各通过 600 项 pytest。`scripts/verify_agent.py` 完成 24 次 stdio MCP 调用，涵盖无配置构建核对、禁带规则和摘要复核。未执行游戏、登录 Steam、上传构建或写入商店。
+- `scripts/verify_godot.py` 使用本机 Godot 4.7.2 无界面导出同一临时工程的两份资源包。启用排除规则前的 7 条记录中命中一个完整关卡路径，排除后的 5 条记录中没有命中。启动文件是占位文本。其他版本的重跑入口见 [CI](.github/workflows/test.yml)。
+- 后续重点是根据真实项目的匿名反馈补充误报样本。包内检查只读可核查的目录，无法判断玩法是否能到达某一场景。所有真实后台能力仍需单独授权验收。
+
 ## 2026-12-26 · v0.3.0
 
 首个公开版本。通过标准输入输出连接 AI 助手，运行本地检查无需 Steam 登录。

@@ -1,12 +1,12 @@
 # SteamPilot MCP
 
-[English](docs/agent.en.md) · [下载 v0.3.0](https://github.com/200410080379/steampilot-mcp/releases/tag/v0.3.0) · [工程识别](docs/intake.md) · [文案与翻译](docs/agent-copy.md) · [后台草稿](docs/storelink.md) · [发版核对](docs/brief.md)
+[English](docs/agent.en.md) · [下载 v0.4.0](https://github.com/200410080379/steampilot-mcp/releases/tag/v0.4.0) · [构建检查与 GitHub Actions](docs/build-preflight.md) · [工程识别](docs/intake.md) · [文案与翻译](docs/agent-copy.md) · [后台草稿](docs/storelink.md) · [发版核对](docs/brief.md)
 
-An MCP server for checking Steam releases with your AI assistant. Try the [offline demo](docs/agent.en.md#try-the-offline-demo) without a Steam account.
+An MCP server for checking Steam releases with your AI assistant. Try the [offline demo](docs/agent.en.md#try-the-offline-demo) or [check a build in GitHub Actions](docs/build-preflight.md) without a Steam account.
 
 **让 AI 助手从游戏工程开始准备 Steam 发行。** SteamPilot 是一个按项目隔离的 stdio MCP 服务。宿主启动服务后，助手可以识别工程、提议设置、撰写多语言商店介绍、查找试玩版误带的正式版内容，并核对发版证据。每次修改只需传入变更字段，助手用计划编号保存。
 
-v0.3 只安装一个入口 steampilot-mcp。没有桌面应用、网页服务、浏览器扩展或独立聊天接口。本地流程不要求用户编写 JSON、维护 CSV 或另配模型密钥。登录、平台授权和高影响操作仍由有权限的人决定。
+v0.4 只安装一个入口 steampilot-mcp。没有桌面应用、网页服务、浏览器扩展或独立聊天接口。本地流程不要求用户编写 JSON、维护 CSV 或另配模型密钥。登录、平台授权和高影响操作仍由有权限的人决定。
 
 ## 先让助手试一次
 
@@ -24,12 +24,20 @@ codex mcp add steampilot-demo -- uvx --from "$PWD" steampilot-mcp --project "$PW
 
 [云海邮局](examples/demo/README.md) 是虚构资料。应识别 Full/storm.txt、FIRST_STAMP 的英文说明和缺失的素材。qa=1001 是初始沙盒状态，不是 Valve 的真实后台。只读模式仍可在内存中预览修改。
 
+## 只检查打好的游戏包
+
+v0.4 新增只读工具 `pilot_check_build`。在已有导出目录时，AI 可以直接检查启动文件、必须交付的文件、禁带内容、未取回的 Git LFS 资源和可能误带的私密文件。无需 AppID、Steam 登录或预先建档。
+
+> 检查项目下的 out/windows 试玩包。启动文件是 SkyParcel.exe，必须有 SkyParcel.pck，外部目录和 Godot 资源包内都不能出现 Full/*。只列问题和复查方法，不要运行或上传。
+
+给 Godot 4 独立资源包设置 `godot_forbidden`，可发现打包后留下的 `Full/Storm.tscn.remap`。需要将构建交接给其他机器时，可以按需核对文件摘要。[中文使用说明](docs/steampipe.md)和 [GitHub Actions 示例](docs/build-preflight.md)使用相同的打包规则。
+
 ## 接入真实项目
 
 使用 Python 3.11 或更新版本。下面的命令从 GitHub Release 安装，先以只读方式绑定你的游戏目录。将示例路径替换为实际位置，需要保存本地计划时再移除 --readonly。
 
 ~~~sh
-uv tool install https://github.com/200410080379/steampilot-mcp/releases/download/v0.3.0/steampilot_mcp-0.3.0-py3-none-any.whl
+uv tool install https://github.com/200410080379/steampilot-mcp/releases/download/v0.4.0/steampilot_mcp-0.4.0-py3-none-any.whl
 codex mcp add steampilot -- steampilot-mcp --project "/absolute/path/to/game" --readonly
 ~~~
 
@@ -46,7 +54,7 @@ codex mcp add steampilot -- steampilot-mcp --project "/absolute/path/to/game" --
 5. 本地保存会更新 steam-pilot.json，并在 .steampilot/history 中备份原配置。用 pilot_history 和 pilot_revert_config 可以预览恢复。不会因恢复快照而重新勾选已经撤销的验证记录。
 6. 运行 pilot_release_brief 获取构建摘要、阻断项、未核实事项和建议操作。指定 public 或 publisher 且有相应授权时，才额外读取公开页面或分支。分支号吻合不代表安装包内容一致或游戏可玩。
 
-普通项目默认提供 **46 个工具、5 个提示词和 3 个资源**。只读、沙盒和各授权模式的工具清单不同。推荐让助手按实际发现的工具工作，从 pilot_begin 开始，避免凭名称假设授权。
+普通项目默认提供 **47 个工具、5 个提示词和 3 个资源**。只读、沙盒和各授权模式的工具清单不同。推荐让助手按实际发现的工具工作，从 pilot_begin 开始，避免凭名称假设授权。
 
 ## 后台需要什么权限
 

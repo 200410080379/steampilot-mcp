@@ -100,8 +100,34 @@ async def _exercise(session: ClientSession, root: Path) -> dict:
         ),
         "remote capabilities must be disabled",
     )
-    # The assistant creates every SteamPilot record via MCP. This is the only
-    # hand-written fixture file, and it is never run by Godot or Steam.
+    # Check an exported folder before creating any SteamPilot project file.
+    payload = root / "Export"
+    payload.mkdir()
+    (payload / "Parcel.exe").write_bytes(b"fictional launch file")
+    (payload / "Parcel.pck").write_bytes(b"fictional game resources")
+    args = {
+        "directory": "Export",
+        "platform": "windows",
+        "launch": "Parcel.exe",
+        "required": ["Parcel.pck"],
+    }
+    inventory = await tool("pilot_check_build", **args, fingerprint=True)
+    _check(
+        inventory["ok"] and inventory["files"] == 2 and len(inventory["digest"]) == 64,
+        "build check failed",
+    )
+    blocked = await tool("pilot_check_build", **args, forbidden=["*.pck"])
+    _check(
+        not blocked["ok"] and blocked["rules"]["pipe.demo_forbidden"] == 1,
+        "forbidden payload not detected",
+    )
+    compared = await tool("pilot_check_build", **args, expected_digest=inventory["digest"])
+    _check(
+        compared["digest_verified"]
+        and not (root / "steam-pilot.json").exists()
+        and not (root / ".steampilot").exists(),
+        "preflight changed the project",
+    )
     source = root / "project.godot"
     source.write_bytes(_GODOT)
     discovery = await tool("pilot_discover")
@@ -114,7 +140,15 @@ async def _exercise(session: ClientSession, root: Path) -> dict:
         details={"primary": "schinese", "add_languages": ["english"]},
         use_suggestions=True,
     )
-    _check(set(root.iterdir()) == {source}, "preparation wrote files without a commit")
+    _check(
+        set(root.iterdir()) == {source, payload}
+        and {f.name: f.read_bytes() for f in payload.iterdir()}
+        == {
+            "Parcel.exe": b"fictional launch file",
+            "Parcel.pck": b"fictional game resources",
+        },
+        "preparation changed the project without a commit",
+    )
     revision = await commit(prepared)
     opened = await tool("pilot_begin")
     _check(
@@ -214,6 +248,7 @@ async def _exercise(session: ClientSession, root: Path) -> dict:
         "dlc": "not_assessed",
         "steam": "not_requested",
         "game_executed": False,
+        "payload_verified": True,
     }
 
 

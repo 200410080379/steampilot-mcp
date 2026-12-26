@@ -12,13 +12,16 @@ import hashlib
 import io
 import json
 import os
+import plistlib
 import re
 import stat
 import subprocess
 import tempfile
 import unicodedata
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
+from . import godot_pack
 from .common import atomic, limited_text, output, pretty, safe
 
 _DOC = "https://partner.steamgames.com/doc/sdk/uploading?l=schinese"
@@ -47,6 +50,12 @@ _SECRET_EXT = {".key", ".pem", ".p12", ".pfx", ".jks", ".keystore", ".mobileprov
 _BAD_NAME = re.compile(r'[\x00-\x1f\x7f:<>|"\ud800-\udfff]')
 _RESERVED = re.compile(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?", re.IGNORECASE)
 _MANIFEST = "build/manifest.json"
+# A Git LFS pointer is a small text file, not the materialized release asset.
+_LFS_POINTER = re.compile(
+    rb"version https://git-lfs\.github\.com/spec/v1\r?\n"
+    rb"(?:ext-[0-9]+-[A-Za-z0-9._-]+ [^\r\n]+\r?\n)*"
+    rb"oid sha256:[0-9a-f]{64}\r?\nsize [0-9]+\r?\n?"
+)
 
 
 def _issue(code, message, fix, path="build", level="error"):
@@ -108,12 +117,22 @@ def _read_file(path: Path, copy_to: Path | None, *, fingerprint: bool):
     if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
         raise ValueError("不打包链接、设备或特殊文件")
     result = {"size": st.st_size, "executable": bool(st.st_mode & 0o111)}
-    if not fingerprint:
+    pointer_sized = 120 <= st.st_size <= 1024
+    if not fingerprint and not pointer_sized:
         return result
     h = hashlib.sha256()
     with path.open("rb") as source:
         if not os.path.samestat(st, os.fstat(source.fileno())):
             raise ValueError("文件在读取前被替换")
+        if pointer_sized:
+            prefix = source.read(1025)
+            if len(prefix) != st.st_size:
+                raise ValueError("文件在读取期间变化")
+            if _LFS_POINTER.fullmatch(prefix):
+                return {**result, "lfs_pointer": True}
+            if not fingerprint:
+                return result
+            source.seek(0)
         target = None
         if copy_to is not None:
             copy_to.parent.mkdir(parents=True, exist_ok=True)
@@ -132,6 +151,53 @@ def _read_file(path: Path, copy_to: Path | None, *, fingerprint: bool):
     if copy_to is not None:
         copy_to.chmod(0o755 if result["executable"] else 0o644)
     return {**result, "sha256": h.hexdigest()}
+
+
+def _bundle_launcher(tree: Path, depot: dict):
+    """Resolve a declared executable before considering other macOS bundle files."""
+    bundle = depot["launch"]
+    prefix = bundle + "/Contents/MacOS/"
+    metadata = bundle + "/Contents/Info.plist"
+    records = {entry["path"]: entry for entry in depot["files"]}
+    if metadata in records or metadata in depot["excluded"]:
+        try:
+            if metadata not in records:
+                raise ValueError("Excluded Info.plist")
+            with safe(tree, metadata).open("rb") as f:
+                data = f.read(1_048_577)
+            if len(data) > 1_048_576:
+                raise ValueError("Oversized Info.plist")
+            expected = records[metadata].get("sha256")
+            if expected and expected != hashlib.sha256(data).hexdigest():
+                raise ValueError("Info.plist changed")
+            info = plistlib.loads(data)
+            name = info.get("CFBundleExecutable") if isinstance(info, dict) else None
+            if not isinstance(name, str) or "/" in _relative(name):
+                raise ValueError("Invalid CFBundleExecutable")
+        except (
+            ValueError,
+            TypeError,
+            OSError,
+            plistlib.InvalidFileException,
+            ExpatError,
+            RecursionError,
+            OverflowError,
+            IndexError,
+            KeyError,
+        ):
+            raise ValueError("Invalid bundle metadata") from None
+        return records.get(prefix + name)
+    # Preserve a manual check for old exported bundles without metadata.
+    return next(
+        (
+            f
+            for name, f in records.items()
+            if name.startswith(prefix)
+            and "/" not in name[len(prefix) :]
+            and not name[len(prefix) :].startswith(".")
+        ),
+        None,
+    )
 
 
 def _inventory(root, depot, forbidden, issues, stage, fingerprint):
@@ -226,6 +292,16 @@ def _inventory(root, depot, forbidden, issues, stage, fingerprint):
                 )
             target = stage / str(number) / name if stage else None
             details = _read_file(src, target, fingerprint=fingerprint)
+            if details.get("lfs_pointer"):
+                issues.append(
+                    _issue(
+                        "lfs_pointer",
+                        "发现未还原为游戏资源的 Git LFS 指针。",
+                        "在构建前取回 LFS 文件，重新导出并复查。",
+                        label,
+                    )
+                )
+                continue
             included.append({"path": name, **details})
     for pattern, count in hits.items():
         if not count:
@@ -247,15 +323,18 @@ def _inventory(root, depot, forbidden, issues, stage, fingerprint):
     launch = depot["launch"]
     if launch:
         if depot["platform"] == "macos" and launch.endswith(".app"):
-            prefix = launch + "/Contents/MacOS/"
-            found = next(
-                (
-                    f
-                    for f in depot["files"]
-                    if f["path"].startswith(prefix) and "/" not in f["path"][len(prefix) :]
-                ),
-                None,
-            )
+            try:
+                found = _bundle_launcher(tree, depot)
+            except ValueError:
+                issues.append(
+                    _issue(
+                        "bundle_metadata",
+                        "无法确定应用包声明的启动文件。",
+                        "核对 Info.plist 是否有效、未被排除且含有 CFBundleExecutable。",
+                        f"{directory}/{launch}/Contents/Info.plist",
+                    )
+                )
+                return
             if found:
                 issues.append(
                     _issue(
@@ -297,6 +376,91 @@ def _inventory(root, depot, forbidden, issues, stage, fingerprint):
                     "warn",
                 )
             )
+
+
+def _godot_patterns(items):
+    if not isinstance(items, list) or len(items) > 64:
+        raise ValueError("Godot 包内禁带规则最多 64 条")
+    if any(not isinstance(item, str) or len(item) > 512 for item in items):
+        raise ValueError("Godot 包内规则须为 512 个字符以内的资源路径")
+    paths = [unicodedata.normalize("NFC", item.removeprefix("res://")) for item in items]
+    return list(dict.fromkeys(_patterns(paths)))
+
+
+def _check_packs(root, depots, patterns, issues, stage=None):
+    stats = {
+        "requested": bool(patterns),
+        "checked": 0,
+        "entries": 0,
+        "hits": 0,
+        "incomplete": False,
+    }
+    if not patterns:
+        return stats
+
+    def matches(name):
+        return any(_matches(name, pattern) for pattern in patterns)
+
+    packs = [
+        (depot, item)
+        for depot in depots
+        for item in depot["files"]
+        if item["path"].lower().endswith(".pck")
+    ]
+    if not packs:
+        issues.append(
+            _issue(
+                "pck_missing",
+                "启用了包内检查，但交付清单中没有独立的 .pck 文件。",
+                "核对导出选项。嵌入程序或其他格式的资源须单独检查。",
+            )
+        )
+        stats["incomplete"] = True
+        return stats
+    for n, (depot, item) in enumerate(packs):
+        relative = depot["root"] + "/" + item["path"]
+        if n >= 64 or stats["entries"] >= 250_000:
+            issues.append(
+                _issue(
+                    "pck_unchecked",
+                    "本次资源包目录检查已达上限。",
+                    "拆分交付目录，按包复核。",
+                    relative,
+                )
+            )
+            stats["incomplete"] = True
+            break
+        try:
+            path = (
+                safe(root, relative)
+                if stage is None
+                else safe(stage, str(depot["id"]) + "/" + item["path"])
+            )
+            result = godot_pack.inspect(path, item["size"], matches)
+        except (OSError, ValueError, OverflowError):
+            issues.append(
+                _issue(
+                    "pck_unchecked",
+                    "无法完整核对 Godot 资源包目录。",
+                    "仅支持独立的普通 Godot 4 PCK。请从源工程导出可核查的测试副本，复核打包设置。",
+                    relative,
+                )
+            )
+            stats["incomplete"] = True
+            continue
+        stats["checked"] += 1
+        stats["entries"] += result["entries"]
+        stats["hits"] += result["hits"]
+        for name in result["examples"]:
+            issues.append(
+                _issue(
+                    "pck_forbidden",
+                    f"Godot 包内命中禁带规则，共 {result['hits']} 项。每包最多列出 20 项。",
+                    "在 Godot 导出预设中排除对应资源，重建并复查。不要直接移除整个 PCK。",
+                    f"{relative}::res://{name}",
+                )
+            )
+    return stats
 
 
 def _scan(root, cfg, *, stage=None, fingerprint=True):
@@ -488,6 +652,10 @@ def _scan(root, cfg, *, stage=None, fingerprint=True):
         "file_count": sum(len(d["files"]) for d in depots),
         "bytes": sum(f["size"] for d in depots for f in d["files"]),
     }
+    godot_rules = _godot_patterns(build.get("godot_forbidden", []))
+    if godot_rules:
+        manifest["godot_forbidden"] = godot_rules
+        manifest["godot_pack_check"] = _check_packs(root, depots, godot_rules, issues, stage)
     return manifest, issues
 
 

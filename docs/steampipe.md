@@ -1,10 +1,30 @@
 # SteamPipe 构建核对
 
-> v0.3 通过 MCP 为 AI 提供工具。下方 Python 命令用于维护者复现和测试，使用者无需手动编辑项目文件。
-
-> v0.3 由 AI 通过 MCP 调用。以下 Python 命令仅供维护者诊断，无需用户手动执行或编辑项目。
+> AI 通过 MCP 调用这些功能。下方 Python 命令供维护者复现和测试，使用者无需手动编辑项目文件。
 
 SteamPilot 可以在没有 Steam 账号的情况下检查打包文件、版本差异和目标分支。运行 SteamCMD 需要显式使用 CLI 或单独授权的构建 MCP。官方预览和实际上传都需要登录 Steam。上传不会让游戏首次开售。
+
+## 先检查一个导出目录
+
+助手可直接调用只读的 `pilot_check_build`。示例中的路径均为相对路径。目录指向项目下的成品目录，其他文件名相对于安装目录。
+
+```json
+{
+  "directory": "out/windows",
+  "platform": "windows",
+  "launch": "SkyParcel.exe",
+  "required": ["SkyParcel.pck"],
+  "forbidden": ["Full/*", "*.psd"],
+  "godot_forbidden": ["res://Full/*"],
+  "fingerprint": true
+}
+```
+
+- `directory` 必须是专门的交付子目录。启动文件和 `required` 按准确的大小写核对，必要文件不能是空文件。`forbidden` 支持 `*`、`?`，忽略大小写。没有斜杠时匹配任意层级的文件名，有斜杠时匹配完整相对路径，通配符可以跨层级。检查不更改打包范围。
+- `godot_forbidden` 可选。仅供独立的普通 Godot 4 PCK 文件，检查包内目录及 `.remap`、`.import` 对应的原始路径。启用后如果找不到独立包、目录格式不支持或无法完整核对，会返回阻断。遇到 `pipe.pck_forbidden` 应调整引擎导出预设并重建。不会自动排除整个资源包。配置过的项目也可以通过 `pilot_configure` 的 `packaging.godot_forbidden` 保存规则。
+- 默认检查目录、文件属性、可能的 Git LFS 指针和适用的 macOS 启动信息。`fingerprint` 会额外读取完整文件。把可信的上一次结果传给 `expected_digest`，可以核对交付文件、启动路径、平台及非 Windows 的可执行属性。此摘要不能用于授权上传。
+- 每页最多 20 条，按 `next_offset` 继续。`blocked` 表示发现阻断，`needs_review` 表示仍有提醒或人工检查，`local_checks_clear` 只说明指定本地检查通过。没有验证能否正常启动、商店页设置或 Steam 审核。
+- [GitHub Actions 设置](build-preflight.md)通过相同的规则检查构建。脚本日志只输出规则代码、数量和固定建议。GitHub 仍可能显示工作流显式填写的参数，公开仓库请使用无敏感信息的路径和规则。此步骤不需要 Steam 凭据。
 
 ## 1. 配置构建
 

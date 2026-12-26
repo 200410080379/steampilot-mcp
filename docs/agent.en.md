@@ -1,16 +1,16 @@
-# SteamPilot MCP v0.3
+# SteamPilot MCP v0.4
 
-[简体中文](../README.md) · English · [Download v0.3.0](https://github.com/200410080379/steampilot-mcp/releases/tag/v0.3.0)
+[简体中文](../README.md) · English · [Download v0.4.0](https://github.com/200410080379/steampilot-mcp/releases/tag/v0.4.0)
 
 SteamPilot helps an AI assistant inspect a game project, prepare Steam store copy and check what will go into a build. Your MCP client starts **one stdio server per game directory**. The assistant uses your client’s model. SteamPilot needs no separate model key, desktop window or local web server.
 
-The v0.3 package installs one command, `steampilot-mcp`. It runs over stdio without a GUI or browser extension.
+The v0.4 package installs one command, `steampilot-mcp`. It runs over stdio without a GUI or browser extension.
 
 ## Try the offline demo
 
 Use Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/). The examples use a local checkout or wheel. First-time dependency installation may need a network connection. The [Sky Parcel demo](../examples/demo/steam-pilot.json) requires no Steam account.
 
-Clone the project or download the [source archive](https://github.com/200410080379/steampilot-mcp/releases/download/v0.3.0/SteamPilot-0.3.0-source.zip).
+Clone the project or download the [source archive](https://github.com/200410080379/steampilot-mcp/releases/download/v0.4.0/SteamPilot-0.4.0-source.zip).
 
 ~~~sh
 git clone https://github.com/200410080379/steampilot-mcp.git
@@ -38,12 +38,20 @@ Try this request in the connected client.
 
 Look for `payload/windows/Full/storm.txt` and the English description of `FIRST_STAMP`. The demo deliberately contains mistakes. The launch file is a text fixture. Most tool descriptions and diagnostics are in Simplified Chinese.
 
+## Check just the exported build
+
+`pilot_check_build` works before project setup. Supply the export directory, launch path and target platform. You can require additional files, flag full-game content in a demo, look for unresolved Git LFS files, and compare a later build to a known digest. Plain standalone Godot 4 packs can also be checked for forbidden resource paths.
+
+> Check out/windows as a Windows demo. Require SkyParcel.exe and SkyParcel.pck. Block Full/* both in the directory and inside Godot packs. Show the issues without running or changing the game.
+
+The [build preflight guide](build-preflight.md) covers the MCP arguments and an optional, dependency-free GitHub Action for existing deployment jobs.
+
 ## Install from a wheel or source
 
 Choose one method. Use the versioned GitHub release for a pinned install, or install from a trusted checkout.
 
 ```sh
-uv tool install https://github.com/200410080379/steampilot-mcp/releases/download/v0.3.0/steampilot_mcp-0.3.0-py3-none-any.whl
+uv tool install https://github.com/200410080379/steampilot-mcp/releases/download/v0.4.0/steampilot_mcp-0.4.0-py3-none-any.whl
 steampilot-mcp --version
 ```
 
@@ -57,7 +65,7 @@ steampilot-mcp --version
 You can also run from a wheel without installing a persistent command.
 
 ```sh
-uvx --from https://github.com/200410080379/steampilot-mcp/releases/download/v0.3.0/steampilot_mcp-0.3.0-py3-none-any.whl steampilot-mcp --version
+uvx --from https://github.com/200410080379/steampilot-mcp/releases/download/v0.4.0/steampilot_mcp-0.4.0-py3-none-any.whl steampilot-mcp --version
 ```
 
 After installation, set the MCP command to `steampilot-mcp` and the arguments to `["--project", "GAME_DIR", "--readonly"]`. Replace `GAME_DIR` with the existing game folder. The executable must be visible on the client's PATH. If you omit `--project`, SteamPilot uses `STEAMPILOT_PROJECT` or the current directory. Bind a specific game folder to avoid exposing unrelated files. The demo lives in the checkout, so a wheel alone does not supply that project directory.
